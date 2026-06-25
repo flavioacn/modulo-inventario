@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Categorias{% endblock %}
+{% block conteudo %}
+<h3 class="mb-3">Categorias</h3>
+<div class="row">
+  <div class="col-lg-7"><div class="card"><table class="table mb-0">
+    <thead class="table-light"><tr><th>Nome</th><th>Descrição</th></tr></thead><tbody>
+    {% for c in categorias %}<tr><td>{{ c.nome }}</td><td>{{ c.descricao or '-' }}</td></tr>
+    {% else %}<tr><td colspan="2" class="text-center text-muted py-3">Nenhuma categoria.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="col-lg-5"><form method="post" action="/categorias/novo" class="card card-body">
+    <h6>Nova categoria</h6>
+    <input name="nome" class="form-control mb-2" placeholder="Nome *" required>
+    <input name="descricao" class="form-control mb-2" placeholder="Descrição (opcional)">
+    <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Adicionar</button>
+  </form></div>
+</div>
+{% endblock %}

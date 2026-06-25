@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Locais{% endblock %}
+{% block conteudo %}
+<h3 class="mb-3">Locais de estoque</h3>
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card"><div class="table-responsive"><table class="table mb-0 align-middle">
+      <thead class="table-light"><tr><th>Nome</th><th>Tipo</th><th>Obra</th><th>Responsável</th></tr></thead>
+      <tbody>
+        {% for l in locais %}<tr><td>{{ l.nome }}</td>
+          <td>{% if l.tipo=='DEPOSITO' %}<span class="badge text-bg-info">Depósito</span>
+              {% else %}<span class="badge text-bg-warning">Canteiro</span>{% endif %}</td>
+          <td>{{ l.obra_codigo or '-' }}</td><td>{{ l.responsavel or '-' }}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-center text-muted py-3">Nenhum local.</td></tr>{% endfor %}
+      </tbody></table></div></div>
+  </div>
+  <div class="col-lg-5">
+    <form method="post" action="/locais/novo" class="card card-body">
+      <h6>Novo local</h6>
+      <input name="nome" class="form-control mb-2" placeholder="Nome *" required>
+      <select name="tipo" class="form-select mb-2" required>
+        <option value="DEPOSITO">Depósito</option><option value="CANTEIRO">Canteiro</option></select>
+      <input name="obra_codigo" class="form-control mb-2" placeholder="Código da obra (opcional)">
+      <input name="endereco" class="form-control mb-2" placeholder="Endereço (opcional)">
+      <input name="responsavel" class="form-control mb-2" placeholder="Responsável (opcional)">
+      <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Adicionar</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

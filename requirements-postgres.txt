@@ -1,0 +1,5 @@
+# Driver PostgreSQL - instale apenas se for usar PostgreSQL (producao):
+#   pip install -r requirements-postgres.txt
+# A versao 2.9.10+ tem "wheel" pronto para Python 3.13 (evita erro de compilacao).
+# Mantem o formato de URL ja usado no projeto: postgresql+psycopg2://...
+psycopg2-binary>=2.9.10

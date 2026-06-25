@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.db-journal
+.env
+venv/
+node_modules/
+setup_log.txt
+*.tmp
+.~lock.*

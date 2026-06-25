@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Relatório{% endblock %}
+{% block conteudo %}
+<h3 class="mb-3">Relatório de pesquisa de insumos</h3>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input name="busca" value="{{ busca }}" class="form-control" placeholder="Código ou descrição..."></div>
+  <div class="col-md-3"><select name="categoria_id" class="form-select"><option value="">Todas categorias</option>
+    {% for c in categorias %}<option value="{{ c.id }}" {% if categoria_id==c.id %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><select name="local_id" class="form-select"><option value="">Todos os locais (saldo total)</option>
+    {% for l in locais %}<option value="{{ l.id }}" {% if local_id==l.id %}selected{% endif %}>{{ l.nome }}</option>{% endfor %}</select></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-primary"><i class="bi bi-search"></i> Pesquisar</button></div>
+  <div class="col-12 form-check ms-2">
+    <input type="checkbox" name="apenas_abaixo_minimo" class="form-check-input" id="abx" {% if apenas_abaixo_minimo %}checked{% endif %}>
+    <label class="form-check-label" for="abx">Mostrar apenas itens abaixo do estoque mínimo</label>
+  </div>
+</form>
+
+<div class="d-flex justify-content-between mb-2">
+  <span class="text-muted">{{ rel.total_itens }} item(ns)</span>
+  <span class="fw-semibold">Valor total: R$ {{ '%.2f'|format(rel.valor_total_geral) }}</span>
+</div>
+
+<div class="card"><div class="table-responsive"><table class="table table-striped mb-0 align-middle">
+  <thead class="table-dark"><tr><th>Código</th><th>Descrição</th><th>Categoria</th><th>Un.</th>
+    <th class="text-end">Saldo</th><th class="text-end">Mínimo</th><th class="text-end">Valor (R$)</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for l in rel.linhas %}
+    <tr class="{{ 'table-danger' if l.abaixo_minimo else '' }}">
+      <td>{{ l.codigo }}</td><td>{{ l.descricao }}</td><td>{{ l.categoria or '-' }}</td><td>{{ l.unidade_medida }}</td>
+      <td class="text-end">{{ '%.3f'|format(l.saldo_total) }}</td>
+      <td class="text-end">{{ '%.3f'|format(l.estoque_minimo) }}</td>
+      <td class="text-end">{{ '%.2f'|format(l.valor_total) }}</td>
+      <td>{% if l.abaixo_minimo %}<span class="badge text-bg-danger">Abaixo do mínimo</span>
+          {% else %}<span class="badge text-bg-success">OK</span>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td colspan="8" class="text-center text-muted py-4">Nenhum resultado.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

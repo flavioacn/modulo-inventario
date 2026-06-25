@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Movimentações{% endblock %}
+{% block conteudo %}
+<h3 class="mb-3">Movimentações de estoque</h3>
+{% if erro %}<div class="alert alert-danger">{{ erro }}</div>{% endif %}
+
+<form method="post" action="/movimentacoes/novo" class="card card-body mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Insumo *</label>
+      <select name="insumo_id" class="form-select" required>
+        {% for i in insumos %}<option value="{{ i.id }}">{{ i.codigo }} - {{ i.descricao }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-2"><label class="form-label">Tipo *</label>
+      <select name="tipo" class="form-select" required>
+        <option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option>
+        <option value="TRANSFERENCIA">Transferência</option><option value="AJUSTE">Ajuste</option></select></div>
+    <div class="col-md-2"><label class="form-label">Origem</label>
+      <select name="local_origem_id" class="form-select"><option value="">—</option>
+        {% for l in locais %}<option value="{{ l.id }}">{{ l.nome }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Destino</label>
+      <select name="local_destino_id" class="form-select"><option value="">—</option>
+        {% for l in locais %}<option value="{{ l.id }}">{{ l.nome }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Quantidade *</label>
+      <input name="quantidade" class="form-control" required></div>
+    <div class="col-md-1 d-grid"><button class="btn btn-primary">Lançar</button></div>
+    <div class="col-md-4"><input name="documento" class="form-control" placeholder="Documento (NF/requisição)"></div>
+    <div class="col-md-8"><input name="observacao" class="form-control" placeholder="Observação"></div>
+  </div>
+  <small class="text-muted mt-2">Entrada usa Destino · Saída usa Origem · Transferência usa ambos · Ajuste define o saldo no Destino.</small>
+</form>
+
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead class="table-light"><tr><th>Data</th><th>Insumo</th><th>Tipo</th><th>Origem</th>
+    <th>Destino</th><th class="text-end">Qtd.</th><th>Documento</th></tr></thead>
+  <tbody>
+    {% for m in movs %}<tr>
+      <td>{{ m.data_movimentacao.strftime('%d/%m/%Y %H:%M') if m.data_movimentacao else '' }}</td>
+      <td>{{ m.insumo.codigo }}</td>
+      <td><span class="badge text-bg-light border">{{ m.tipo }}</span></td>
+      <td>{{ m.local_origem.nome if m.local_origem else '-' }}</td>
+      <td>{{ m.local_destino.nome if m.local_destino else '-' }}</td>
+      <td class="text-end">{{ '%.3f'|format(m.quantidade) }}</td>
+      <td>{{ m.documento or '-' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="text-center text-muted py-3">Sem movimentações.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

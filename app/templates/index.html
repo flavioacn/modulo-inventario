@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h3 class="mb-4">Painel de Estoque</h3>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card text-bg-primary"><div class="card-body">
+    <div class="h2 mb-0">{{ qtd_insumos }}</div><div>Insumos cadastrados</div></div></div></div>
+  <div class="col-md-3"><div class="card text-bg-secondary"><div class="card-body">
+    <div class="h2 mb-0">{{ qtd_locais }}</div><div>Locais (depósito/canteiro)</div></div></div></div>
+  <div class="col-md-3"><div class="card text-bg-success"><div class="card-body">
+    <div class="h2 mb-0">R$ {{ '%.2f'|format(rel.valor_total_geral) }}</div><div>Valor total em estoque</div></div></div></div>
+  <div class="col-md-3"><div class="card text-bg-danger"><div class="card-body">
+    <div class="h2 mb-0">{{ abaixo|length }}</div><div>Itens abaixo do mínimo</div></div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold"><i class="bi bi-exclamation-triangle text-danger"></i> Insumos abaixo do estoque mínimo</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0 align-middle">
+      <thead class="table-light"><tr><th>Código</th><th>Descrição</th><th>Categoria</th>
+        <th class="text-end">Saldo</th><th class="text-end">Mínimo</th><th>Un.</th></tr></thead>
+      <tbody>
+        {% for l in abaixo %}
+        <tr><td>{{ l.codigo }}</td><td>{{ l.descricao }}</td><td>{{ l.categoria or '-' }}</td>
+          <td class="text-end text-danger fw-bold">{{ '%.3f'|format(l.saldo_total) }}</td>
+          <td class="text-end">{{ '%.3f'|format(l.estoque_minimo) }}</td><td>{{ l.unidade_medida }}</td></tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-3">Nenhum item abaixo do mínimo. 👍</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
