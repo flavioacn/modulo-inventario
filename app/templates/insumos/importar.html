@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Importar insumos{% endblock %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Importar insumos (Excel)</h3>
+  <a href="/insumos" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
+
+{% if erro %}<div class="alert alert-danger">{{ erro }}</div>{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card card-body">
+      <h6 class="mb-3"><i class="bi bi-upload"></i> Enviar planilha preenchida</h6>
+      <form method="post" action="/insumos/importar" enctype="multipart/form-data">
+        <div class="mb-3">
+          <input type="file" name="arquivo" class="form-control" accept=".xlsx" required>
+          <div class="form-text">Use o modelo padrão (aba "Insumos"). Arquivos .xlsx.</div>
+        </div>
+        <button class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Importar</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card card-body h-100">
+      <h6 class="mb-2"><i class="bi bi-info-circle"></i> Como funciona</h6>
+      <ul class="small mb-3">
+        <li>O sistema identifica cada insumo pelo <b>Código</b>: se já existe, <b>atualiza</b>; se não, <b>cria</b>.</li>
+        <li>Categorias novas são criadas automaticamente.</li>
+        <li>Campos obrigatórios: Código, Descrição e Unidade.</li>
+      </ul>
+      <a href="/insumos/modelo" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-file-earmark-excel"></i> Baixar modelo em branco
+      </a>
+    </div>
+  </div>
+</div>
+
+{% if resultado %}
+<div class="mt-4">
+  <h5>Resultado da importação</h5>
+  <div class="row g-2 mb-3">
+    <div class="col"><div class="card text-bg-light"><div class="card-body py-2">
+      <div class="h4 mb-0">{{ resultado.total }}</div><small>Linhas lidas</small></div></div></div>
+    <div class="col"><div class="card text-bg-success"><div class="card-body py-2">
+      <div class="h4 mb-0">{{ resultado.criados }}</div><small>Criados</small></div></div></div>
+    <div class="col"><div class="card text-bg-primary"><div class="card-body py-2">
+      <div class="h4 mb-0">{{ resultado.atualizados }}</div><small>Atualizados</small></div></div></div>
+    <div class="col"><div class="card {{ 'text-bg-danger' if resultado.erros else 'text-bg-light' }}">
+      <div class="card-body py-2"><div class="h4 mb-0">{{ resultado.erros }}</div><small>Erros</small></div></div></div>
+  </div>
+
+  <div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead class="table-light"><tr><th>Linha</th><th>Código</th><th>Status</th><th>Mensagem</th></tr></thead>
+    <tbody>
+      {% for it in resultado.itens %}
+      <tr class="{{ 'table-danger' if it.status=='erro' else '' }}">
+        <td>{{ it.linha }}</td><td>{{ it.codigo or '-' }}</td>
+        <td>
+          {% if it.status=='criado' %}<span class="badge text-bg-success">Criado</span>
+          {% elif it.status=='atualizado' %}<span class="badge text-bg-primary">Atualizado</span>
+          {% else %}<span class="badge text-bg-danger">Erro</span>{% endif %}
+        </td>
+        <td>{{ it.mensagem }}</td>
+      </tr>
+      {% endfor %}
+    </tbody></table></div></div>
+  <a href="/insumos" class="btn btn-link mt-2">Ver lista de insumos</a>
+</div>
+{% endif %}
+{% endblock %}

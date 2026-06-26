@@ -1,11 +1,36 @@
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Banco de dados local (SQLite)
 *.db
 *.db-journal
+
+# Configuração com segredos (NUNCA versionar)
 .env
+
+# Ambiente virtual
 venv/
+.venv/
+
+# Node (geradores de documentação)
 node_modules/
+package-lock.json
+
+# Logs e temporários
+*.log
 setup_log.txt
+diag_log.txt
 *.tmp
 .~lock.*
+
+# Byproducts de conversão de documentos
+docs/*.pdf
+docs/*.jpg
+docs/*.jpeg
+docs/*.png
+
+# Arquivos gerados (planilhas de exemplo/exportação na raiz)
+/modelo_insumos*.xlsx
+/insumos.xlsx

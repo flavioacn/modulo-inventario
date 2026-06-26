@@ -2,12 +2,13 @@
 from decimal import Decimal, InvalidOperation
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app import crud, schemas
+from app import crud, excel_io, schemas
+from app.config import get_settings
 from app.crud import RegraNegocioError
 from app.database import get_db
 
@@ -107,6 +108,49 @@ def insumo_excluir(insumo_id: int, request: Request, db: Session = Depends(get_d
         "busca": "", "categoria_id": None, "msg": msg})
 
 
+# ---------- Importação / Exportação (Excel) ----------
+_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@router.get("/insumos/modelo")
+def insumos_modelo(db: Session = Depends(get_db)):
+    cats = [c.nome for c in crud.listar_categorias(db)]
+    conteudo = excel_io.gerar_planilha([], cats)
+    return Response(conteudo, media_type=_XLSX,
+                    headers={"Content-Disposition": "attachment; filename=modelo_insumos.xlsx"})
+
+
+@router.get("/insumos/exportar")
+def insumos_exportar(db: Session = Depends(get_db)):
+    cats = [c.nome for c in crud.listar_categorias(db)]
+    conteudo = excel_io.gerar_planilha(crud.dados_exportacao(db), cats)
+    return Response(conteudo, media_type=_XLSX,
+                    headers={"Content-Disposition": "attachment; filename=insumos.xlsx"})
+
+
+@router.get("/insumos/importar", response_class=HTMLResponse)
+def insumos_importar_form(request: Request, db: Session = Depends(get_db)):
+    return templates.TemplateResponse(request, "insumos/importar.html",
+        {"request": request, "resultado": None, "erro": None})
+
+
+@router.post("/insumos/importar", response_class=HTMLResponse)
+async def insumos_importar(request: Request, arquivo: UploadFile = File(...),
+                           db: Session = Depends(get_db)):
+    erro = resultado = None
+    try:
+        conteudo = await arquivo.read()
+        linhas = excel_io.ler_planilha(conteudo)
+        if not linhas:
+            erro = "A planilha não contém linhas de dados (aba 'Insumos')."
+        else:
+            resultado = crud.importar_insumos(db, linhas)
+    except Exception as e:  # noqa: BLE001
+        erro = f"Não foi possível ler a planilha: {e}"
+    return templates.TemplateResponse(request, "insumos/importar.html",
+        {"request": request, "resultado": resultado, "erro": erro})
+
+
 # ---------- Locais ----------
 @router.get("/locais", response_class=HTMLResponse)
 def locais_list(request: Request, db: Session = Depends(get_db)):
@@ -173,14 +217,37 @@ def mov_novo(request: Request, insumo_id: int = Form(...), tipo: str = Form(...)
 def relatorio(request: Request, busca: Optional[str] = None,
               categoria_id: Optional[int] = None, local_id: Optional[int] = None,
               apenas_abaixo_minimo: Optional[str] = None, db: Session = Depends(get_db)):
+    apenas = apenas_abaixo_minimo == "on"
+    categorias = crud.listar_categorias(db)
+    locais = crud.listar_locais(db)
     rel = crud.relatorio_pesquisa(db, busca=busca, categoria_id=categoria_id,
-                                  local_id=local_id,
-                                  apenas_abaixo_minimo=(apenas_abaixo_minimo == "on"))
+                                  local_id=local_id, apenas_abaixo_minimo=apenas)
+
+    # Descricao dos filtros aplicados (para o cabecalho de impressao)
+    partes = []
+    if busca:
+        partes.append(f'texto "{busca}"')
+    if categoria_id:
+        cat = next((c.nome for c in categorias if c.id == categoria_id), None)
+        partes.append(f"categoria: {cat}" if cat else "categoria")
+    if local_id:
+        loc = next((l.nome for l in locais if l.id == local_id), None)
+        partes.append(f"local: {loc}" if loc else "local")
+    else:
+        partes.append("todos os locais (saldo total)")
+    if apenas:
+        partes.append("apenas abaixo do mínimo")
+    filtros_aplicados = "; ".join(partes) if partes else "nenhum"
+
+    from datetime import datetime
     return templates.TemplateResponse(request, "relatorios/pesquisa.html", {
-        "request": request, "rel": rel, "categorias": crud.listar_categorias(db),
-        "locais": crud.listar_locais(db), "busca": busca or "",
+        "request": request, "rel": rel, "categorias": categorias,
+        "locais": locais, "busca": busca or "",
         "categoria_id": categoria_id, "local_id": local_id,
-        "apenas_abaixo_minimo": apenas_abaixo_minimo == "on"})
+        "apenas_abaixo_minimo": apenas,
+        "app_name": get_settings().APP_NAME,
+        "gerado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
+        "filtros_aplicados": filtros_aplicados})
 
 
 def schemas_unidades():

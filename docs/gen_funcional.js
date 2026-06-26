@@ -4,34 +4,33 @@ const {docx,H1,H2,H3,P,bullet,num,table,baseStyles,numbering,section,capa,TableO
 const {Document,Packer}=docx;
 
 const children=[];
-// Capa
 capa("Documentação Funcional","Módulo de Inventário de Insumos",[
   ["Documento","Especificação Funcional"],
   ["Módulo","Inventário (Estoque de Insumos)"],
-  ["Versão","1.0"],
-  ["Data","23/06/2026"],
+  ["Versão","1.2"],
+  ["Data","26/06/2026"],
   ["Status","Aprovado para desenvolvimento"],
   ["Público-alvo","Gestores, almoxarifes, engenheiros, equipe de TI"],
 ]).forEach(c=>children.push(c));
 
-// Sumário
 children.push(new Paragraph({heading:docx.HeadingLevel.HEADING_1,children:[new TextRun("Sumário")]}));
 children.push(new TableOfContents("Sumário",{hyperlink:true,headingStyleRange:"1-2"}));
 children.push(new Paragraph({children:[new PageBreak()]}));
 
-// 1. Objetivo
 children.push(H1("1. Objetivo"));
 children.push(P("Este documento descreve, do ponto de vista funcional, o módulo de Inventário do sistema de gestão para empresa de engenharia/construção civil. O módulo tem por finalidade controlar os insumos de construção — o que se encontra disponível no depósito central como estoque e o que está alocado em cada canteiro de obra — permitindo o cadastro, edição, exclusão e consulta de insumos (CRUD), o registro de movimentações de estoque e a geração de relatórios de pesquisa de insumos."));
 children.push(P("O módulo foi concebido para operar de forma autônoma, mas projetado para, futuramente, integrar-se aos demais módulos do sistema (Compras, Financeiro e Projetos de Engenharia), servindo como fonte única de verdade sobre a posição de estoque dos insumos."));
 
-// 2. Escopo
 children.push(H1("2. Escopo"));
-children.push(H2("2.1 Funcionalidades incluídas (versão 1.0)"));
+children.push(H2("2.1 Funcionalidades incluídas"));
 [ "Cadastro, edição, exclusão e consulta (CRUD) de insumos de construção civil.",
   "Cadastro de categorias de insumos e de locais de estoque (depósito e canteiros).",
   "Controle de saldo de cada insumo por local de armazenamento.",
   "Registro de movimentações: entrada, saída, transferência entre locais e ajuste de inventário.",
-  "Relatório de pesquisa de insumos com filtros e saldo consolidado.",
+  "Relatório de pesquisa de insumos com filtros (texto, categoria, local e abaixo do mínimo) e saldo consolidado.",
+  "Impressão do relatório de pesquisa em layout próprio para papel/PDF.",
+  "Exportação de insumos para planilha Excel (.xlsx) no layout padrão de cadastro.",
+  "Importação de insumos a partir de planilha Excel, criando novos e atualizando existentes (com relatório por linha).",
   "Painel (dashboard) com indicadores e alerta de itens abaixo do estoque mínimo.",
   "API REST para consumo por outros sistemas/módulos.",
 ].forEach(t=>children.push(bullet(t)));
@@ -44,7 +43,6 @@ children.push(H2("2.2 Fora do escopo desta versão"));
 children.push(H2("2.3 Visão de integração futura"));
 children.push(P("Embora fora do escopo de implementação atual, o modelo de dados e a API foram desenhados prevendo o cruzamento de dados com: pedidos de compra (origem das entradas de estoque), contas a pagar (valorização do estoque) e cronograma de projeto (consumo de insumos por obra/canteiro)."));
 
-// 3. Glossário
 children.push(H1("3. Glossário e definições"));
 children.push(table([2600,6760],[
   ["Termo","Definição"],
@@ -57,18 +55,16 @@ children.push(table([2600,6760],[
   ["Unidade de medida","Forma de medir o insumo (UN, SC, M, M², M³, KG, L, RL, etc.)."],
 ]));
 
-// 4. Atores
 children.push(H1("4. Atores e perfis"));
 children.push(table([2600,3200,3560],[
   ["Ator","Descrição","Principais atividades"],
   ["Almoxarife","Responsável pelo depósito.","Cadastra insumos, registra entradas/saídas, faz ajustes de inventário."],
   ["Engenheiro / Encarregado","Responsável pela obra.","Consulta saldo do canteiro, solicita transferências, acompanha consumo."],
-  ["Gestor","Visão gerencial.","Consulta relatórios, valor de estoque e itens abaixo do mínimo."],
+  ["Gestor","Visão gerencial.","Consulta e imprime relatórios, valor de estoque e itens abaixo do mínimo."],
   ["Sistema externo / Módulo","Outros módulos integrados.","Consome a API para registrar entradas (compras) e ler saldos."],
 ]));
-children.push(P("Observação: na versão 1.0 não há controle de acesso por perfil; todos os usuários acessam todas as telas. A separação por perfil está prevista para versão futura.",{italics:true}));
+children.push(P("Observação: nesta versão não há controle de acesso por perfil; todos os usuários acessam todas as telas. A separação por perfil está prevista para versão futura.",{italics:true}));
 
-// 5. Regras de negócio
 children.push(H1("5. Regras de negócio"));
 children.push(table([1400,7960],[
   ["Código","Regra"],
@@ -85,7 +81,6 @@ children.push(table([1400,7960],[
   ["RN11","O valor de estoque de um insumo é calculado como saldo × preço de referência."],
 ]));
 
-// 6. Requisitos funcionais
 children.push(H1("6. Requisitos funcionais"));
 children.push(table([1400,7960],[
   ["Código","Requisito"],
@@ -100,9 +95,11 @@ children.push(table([1400,7960],[
   ["RF09","Filtrar o relatório por texto, categoria, local e somente itens abaixo do mínimo."],
   ["RF10","Apresentar painel com total de insumos, locais, valor total em estoque e itens abaixo do mínimo."],
   ["RF11","Disponibilizar API REST para todas as operações de CRUD, movimentação e relatório."],
+  ["RF12","Permitir imprimir o relatório de pesquisa por meio de um botão 'Imprimir', gerando um documento limpo (sem menu e sem os campos de filtro) com cabeçalho contendo o título, a data/hora de emissão e os filtros aplicados."],
+  ["RF13","Permitir exportar os insumos para uma planilha Excel (.xlsx) no layout padrão de cadastro, permitindo edição externa e reimportação."],
+  ["RF14","Permitir importar insumos a partir de uma planilha Excel: identifica cada insumo pelo código (cria se novo, atualiza se existente), cria categorias inexistentes e apresenta um relatório de resultado por linha (criado, atualizado ou erro)."],
 ]));
 
-// 7. Casos de uso
 children.push(H1("7. Casos de uso"));
 const uc=(cod,nome,ator,pre,fluxo,pos)=>{
   children.push(H3(`${cod} — ${nome}`));
@@ -125,17 +122,25 @@ uc("UC03","Registrar movimentação","Almoxarife / Engenheiro","Insumo e locais 
   ["O usuário seleciona o insumo, o tipo de movimentação e os locais.","Informa a quantidade.",
    "O sistema valida saldo e regras (RN03–RN06).","O sistema grava a movimentação e atualiza os saldos (RN07)."],
   "Saldos dos locais atualizados e movimentação registrada no histórico.");
-uc("UC04","Consultar / pesquisar insumos (relatório)","Gestor","Insumos cadastrados.",
+uc("UC04","Consultar / pesquisar / imprimir insumos (relatório)","Gestor","Insumos cadastrados.",
   ["O usuário acessa o relatório de pesquisa.","Aplica filtros por texto, categoria, local ou 'abaixo do mínimo'.",
-   "O sistema calcula saldo consolidado e valor.","O sistema exibe os resultados, destacando itens abaixo do mínimo (RN10)."],
-  "Relatório exibido conforme os filtros aplicados.");
+   "O sistema calcula saldo consolidado e valor.","O sistema exibe os resultados, destacando itens abaixo do mínimo (RN10).",
+   "Opcionalmente, o usuário clica em 'Imprimir' para gerar uma versão em papel/PDF do relatório, já com os filtros aplicados no cabeçalho."],
+  "Relatório exibido (e, se solicitado, impresso) conforme os filtros aplicados.");
+uc("UC05","Importar / exportar insumos (Excel)","Almoxarife","Acesso à tela de insumos.",
+  ["O usuário baixa o modelo de planilha (ou exporta os insumos atuais).",
+   "Preenche/edita os dados no Excel e salva o arquivo (.xlsx).",
+   "Na tela de importação, envia a planilha.",
+   "O sistema valida cada linha, cria/atualiza os insumos pelo código (RN01) e cria categorias novas.",
+   "O sistema exibe o relatório com a quantidade de criados, atualizados e erros, e o detalhe por linha."],
+  "Insumos criados/atualizados em lote, com relatório de resultado.");
 
-// 8. Requisitos não funcionais
 children.push(H1("8. Requisitos não funcionais"));
 children.push(table([2600,6760],[
   ["Categoria","Requisito"],
   ["Tecnologia","Backend em Python (FastAPI) e banco de dados PostgreSQL."],
   ["Usabilidade","Interface web responsiva, em português, acessível por navegador."],
+  ["Impressão","Relatório com layout próprio para impressão, sem dependências externas (impressão pelo navegador)."],
   ["Integridade","Movimentações e saldos atualizados de forma transacional (atômica)."],
   ["Integrabilidade","API REST documentada (OpenAPI/Swagger) para consumo por outros módulos."],
   ["Manutenibilidade","Código em camadas (modelos, regras, API, interface) e testes automatizados."],
@@ -143,17 +148,17 @@ children.push(table([2600,6760],[
   ["Auditabilidade","Histórico completo de movimentações (kardex) preservado."],
 ]));
 
-// 9. Telas
 children.push(H1("9. Telas do sistema"));
 children.push(table([2600,6760],[
   ["Tela","Função"],
   ["Painel","Indicadores gerais e lista de itens abaixo do estoque mínimo."],
-  ["Insumos","Listagem, busca, filtros e ações de novo/editar/excluir."],
+  ["Insumos","Listagem, busca, filtros e ações de novo/editar/excluir, além de exportar e importar via Excel."],
   ["Cadastro de insumo","Formulário de criação/edição e visão de saldo por local."],
   ["Movimentações","Lançamento de entrada/saída/transferência/ajuste e histórico."],
   ["Locais","Cadastro e listagem de depósitos e canteiros."],
   ["Categorias","Cadastro e listagem de categorias de insumos."],
-  ["Relatório de pesquisa","Consulta consolidada com filtros e exportável visualmente."],
+  ["Relatório de pesquisa","Consulta consolidada com filtros (texto, categoria, local, abaixo do mínimo) e botão 'Imprimir' para gerar versão em papel/PDF."],
+  ["Importar insumos","Envio de planilha Excel, com download do modelo e relatório de importação por linha."],
 ]));
 
 const doc=new Document({styles:baseStyles(),numbering:numbering(),

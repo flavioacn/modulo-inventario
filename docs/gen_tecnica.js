@@ -3,7 +3,6 @@ const h=require("./_helpers.js");
 const {docx,H1,H2,H3,P,bullet,num,table,baseStyles,numbering,section,capa,TableOfContents,Paragraph,TextRun,PageBreak}=h;
 const {Document,Packer,AlignmentType,BorderStyle,WidthType,ShadingType}=docx;
 
-// bloco de código monoespaçado
 function code(lines){
   return new Paragraph({
     spacing:{before:60,after:120},
@@ -17,8 +16,8 @@ const children=[];
 capa("Documentação Técnica","Módulo de Inventário de Insumos",[
   ["Documento","Especificação Técnica"],
   ["Módulo","Inventário (Estoque de Insumos)"],
-  ["Versão","1.0"],
-  ["Data","23/06/2026"],
+  ["Versão","1.2"],
+  ["Data","26/06/2026"],
   ["Stack","Python · FastAPI · SQLAlchemy · PostgreSQL"],
   ["Público-alvo","Equipe de desenvolvimento e DBA"],
 ]).forEach(c=>children.push(c));
@@ -27,7 +26,6 @@ children.push(new Paragraph({heading:docx.HeadingLevel.HEADING_1,children:[new T
 children.push(new TableOfContents("Sumário",{hyperlink:true,headingStyleRange:"1-2"}));
 children.push(new Paragraph({children:[new PageBreak()]}));
 
-// 1. Visão geral
 children.push(H1("1. Visão geral da arquitetura"));
 children.push(P("O módulo segue uma arquitetura em camadas, com separação clara de responsabilidades, facilitando a manutenção e a futura integração como serviço dentro de um sistema maior."));
 children.push(table([2600,6760],[
@@ -37,26 +35,26 @@ children.push(table([2600,6760],[
   ["Regras de negócio","Validações e lógica de saldo/movimentação (app/crud.py)."],
   ["Validação/contratos","Schemas Pydantic de entrada e saída (app/schemas.py)."],
   ["Persistência","Modelos ORM SQLAlchemy e sessão de banco (app/models.py, app/database.py)."],
+  ["Importação/Exportação","Geração e leitura de planilhas Excel de insumos (app/excel_io.py)."],
   ["Banco de dados","PostgreSQL (produção) / SQLite (testes locais)."],
 ]));
 children.push(P("As camadas web e API compartilham a mesma camada de regras de negócio (crud.py), garantindo que a interface e os integradores externos apliquem exatamente as mesmas regras."));
 
-// 2. Stack
 children.push(H1("2. Stack tecnológica"));
 children.push(table([3000,2400,3960],[
   ["Componente","Versão","Função"],
   ["Python","3.10+","Linguagem base."],
-  ["FastAPI","0.111","Framework web/API."],
-  ["Uvicorn","0.30","Servidor ASGI."],
-  ["SQLAlchemy","2.0","ORM e acesso a dados."],
-  ["psycopg2","2.9","Driver PostgreSQL."],
-  ["Pydantic","2.7","Validação de dados/contratos."],
-  ["Jinja2","3.1","Templates HTML."],
+  ["FastAPI","0.111+","Framework web/API."],
+  ["Uvicorn","0.30+","Servidor ASGI."],
+  ["SQLAlchemy","2.0+","ORM e acesso a dados."],
+  ["psycopg2","2.9+","Driver PostgreSQL (opcional, produção)."],
+  ["Pydantic","2.7+","Validação de dados/contratos."],
+  ["Jinja2","3.1+","Templates HTML."],
   ["Bootstrap","5.3","UI (via CDN)."],
-  ["pytest","8.2","Testes automatizados."],
+  ["openpyxl","3.1+","Leitura/escrita de planilhas Excel (.xlsx)."],
+  ["pytest","8.2+","Testes automatizados."],
 ]));
 
-// 3. Modelo de dados
 children.push(H1("3. Modelo de dados"));
 children.push(H2("3.1 Diagrama entidade-relacionamento (textual)"));
 children.push(code([
@@ -146,7 +144,6 @@ children.push(table([3000,6360],[
 children.push(H2("3.4 View de apoio"));
 children.push(P("A view vw_saldo_insumo consolida o saldo total por insumo (somando todos os locais), calcula o valor total (saldo × preço de referência) e o indicador 'abaixo do mínimo', simplificando a geração de relatórios e a consulta por outros módulos."));
 
-// 4. Lógica de movimentação
 children.push(H1("4. Lógica de movimentação e saldo"));
 children.push(P("A função registrar_movimentacao (app/crud.py) concentra a regra de atualização de saldo. A operação é transacional: a movimentação e a atualização dos saldos são gravadas em uma única transação (RN07)."));
 children.push(table([2600,6760],[
@@ -158,7 +155,6 @@ children.push(table([2600,6760],[
 ]));
 children.push(P("Saldos inexistentes são criados sob demanda com quantidade zero. Tentativas que violem as regras lançam a exceção RegraNegocioError, convertida em HTTP 400 na API e em mensagem na interface web."));
 
-// 5. API
 children.push(H1("5. API REST"));
 children.push(P("A API é exposta sob o prefixo /api e documentada automaticamente em /docs (Swagger UI) e /redoc (OpenAPI)."));
 children.push(table([1200,3300,4860],[
@@ -191,7 +187,14 @@ children.push(code([
   '  -d \'{"insumo_id":1,"tipo":"ENTRADA","local_destino_id":1,"quantidade":100}\'',
 ]));
 
-// 6. Estrutura de pastas
+children.push(H2("5.2 Relatório de pesquisa e impressão"));
+children.push(P("A tela de relatório (rota /relatorio em app/routers/web.py) consolida o saldo por insumo e aceita os filtros texto (busca), categoria (categoria_id), local (local_id) e somente itens abaixo do mínimo (apenas_abaixo_minimo). Os filtros são opcionais e combináveis."));
+children.push(P("A impressão é feita 100% no navegador, sem dependências adicionais. Um botão 'Imprimir' chama window.print(); o layout de impressão é controlado por regras CSS @media print definidas em app/templates/base.html, que ocultam a barra de navegação e os elementos marcados com a classe .no-print (menu e formulário de filtros) e exibem os elementos com a classe .print-only (cabeçalho e rodapé). O servidor envia ao template, além dos dados, o nome da aplicação (app_name), a data/hora de emissão (gerado_em) e a descrição dos filtros aplicados (filtros_aplicados), que aparecem no cabeçalho impresso."));
+
+children.push(H2("5.3 Importação e exportação de insumos (Excel)"));
+children.push(P("Implementadas em app/excel_io.py (biblioteca openpyxl). Um único layout de planilha (aba \"Insumos\" + aba \"Instruções\") é usado tanto para o modelo/exportação quanto para a importação, permitindo o ciclo exportar → editar → importar. As colunas são: Código, Descrição, Categoria, Unidade, Preço de referência, Estoque mínimo, Observação e Ativo. A coluna Unidade e a coluna Ativo possuem validação de lista (dropdown)."));
+children.push(P("Rotas (em app/routers/web.py): GET /insumos/modelo (baixa o modelo em branco), GET /insumos/exportar (baixa todos os insumos no layout), GET /insumos/importar (tela de envio) e POST /insumos/importar (processa o arquivo)."));
+children.push(P("A importação (crud.importar_insumos) faz upsert pelo código: se o insumo já existe, é atualizado; caso contrário, é criado. Categorias informadas e inexistentes são criadas automaticamente. Cada linha é processada em um savepoint próprio (begin_nested), de modo que um erro em uma linha não invalida as demais; ao final é retornado um resumo com as contagens de criados, atualizados e erros, além do detalhe por linha."));
 children.push(H1("6. Estrutura do projeto"));
 children.push(code([
   "inventario-construcao/",
@@ -202,40 +205,67 @@ children.push(code([
   "│   ├── models.py      # modelos ORM",
   "│   ├── schemas.py     # schemas Pydantic",
   "│   ├── crud.py        # regras de negócio",
+  "│   ├── excel_io.py    # importação/exportação de insumos (Excel)",
   "│   ├── routers/       # api.py (REST) + web.py (HTML)",
-  "│   └── templates/     # telas Jinja2",
-  "├── sql/               # schema.sql + seed.sql",
+  "│   └── templates/     # telas Jinja2 (base.html tem o CSS de impressão)",
+  "├── sql/               # schema.sql, seed.sql, create_database.sql",
+  "├── docs/              # documentação (funcional e técnica)",
   "├── tests/             # testes pytest",
-  "├── seed_demo.py       # dados de exemplo",
-  "├── requirements.txt",
-  "└── .env.example",
+  "├── seed_demo.py       # dados de exemplo (ORM)",
+  "├── init_postgres.py   # aplica schema.sql + seed.sql no PostgreSQL",
+  "├── diagnostico.py     # verifica conexão/banco/tabelas",
+  "├── setup.bat          # cria venv, instala deps e roda testes (Windows)",
+  "├── run.bat            # inicia o servidor (Windows)",
+  "├── setup_postgres.bat # instala driver e cria tabelas no PostgreSQL",
+  "├── diagnostico.bat    # roda o diagnóstico e grava diag_log.txt",
+  "├── requirements.txt   # dependências (SQLite, sem driver Postgres)",
+  "├── requirements-postgres.txt  # driver PostgreSQL (produção)",
+  "└── .env / .env.example        # configuração (DB_* ou DATABASE_URL)",
 ]));
 
-// 7. Instalação
 children.push(H1("7. Instalação e execução"));
+children.push(P("Diretório de desenvolvimento atual do projeto (ambiente Windows): C:\\Projetos Itflow\\SCC\\inventario-construcao. Os arquivos .bat abaixo devem ser executados a partir dessa pasta (basta um duplo-clique)."));
+
 children.push(H2("7.1 Ambiente local (SQLite, sem Postgres)"));
+children.push(P("No Windows, basta executar setup.bat (cria o ambiente virtual, instala as dependências e roda os testes) e depois run.bat (inicia o servidor). Manualmente, os comandos equivalentes são:"));
 children.push(code([
+  "cd C:\\Projetos Itflow\\SCC\\inventario-construcao",
   "python -m venv venv",
-  "source venv/bin/activate     # Windows: venv\\Scripts\\activate",
+  "venv\\Scripts\\activate          # Linux/Mac: source venv/bin/activate",
   "pip install -r requirements.txt",
-  "python seed_demo.py          # opcional: dados de exemplo",
+  "python seed_demo.py             # opcional: dados de exemplo",
   "uvicorn app.main:app --reload",
   "# abrir http://localhost:8000  e  /docs",
 ]));
-children.push(H2("7.2 Produção com PostgreSQL"));
+
+children.push(H2("7.2 Usando PostgreSQL"));
+children.push(P("Passo a passo (Windows, com os scripts do projeto):"));
+[ "1) Criar o banco: executar sql/create_database.sql como usuário postgres (cria o banco scc_inventario).",
+  "2) Configurar a conexão no arquivo .env (ver seção 7.3).",
+  "3) Executar setup_postgres.bat: instala o driver (requirements-postgres.txt) e roda init_postgres.py, que aplica schema.sql e seed.sql.",
+  "4) Executar run.bat e acessar http://localhost:8000.",
+  "Em caso de erro, executar diagnostico.bat: verifica driver, servidor, senha, existência do banco e das tabelas, gravando o resultado em diag_log.txt.",
+].forEach(t=>children.push(bullet(t)));
+
+children.push(H2("7.3 Configuração da conexão (.env)"));
+children.push(P("A aplicação lê a configuração do arquivo .env (via python-dotenv). Recomenda-se usar os campos separados DB_*, pois a senha é codificada automaticamente — assim caracteres especiais como @, : ou / na senha não quebram a URL de conexão. Alternativamente, pode-se definir DATABASE_URL diretamente (tem prioridade sobre os campos DB_*)."));
 children.push(code([
-  "createdb inventario",
-  "psql -d inventario -f sql/schema.sql",
-  "cp .env.example .env   # ajustar DATABASE_URL",
-  "uvicorn app.main:app --host 0.0.0.0 --port 8000",
+  "# Opção recomendada (campos separados):",
+  "DB_HOST=localhost",
+  "DB_PORT=5432",
+  "DB_NAME=scc_inventario",
+  "DB_USER=postgres",
+  "DB_PASSWORD=suaSenha          # use a senha como ela é, sem codificar",
+  "",
+  "# Opção alternativa (URL direta):",
+  "# DATABASE_URL=postgresql+psycopg2://postgres:senha@localhost:5432/scc_inventario",
+  "# DATABASE_URL=sqlite:///./inventario.db   # para voltar ao SQLite local",
 ]));
-children.push(P("Variável principal: DATABASE_URL no formato postgresql+psycopg2://usuario:senha@host:5432/inventario."));
+children.push(P("A montagem da URL é feita em app/config.py (função _build_database_url), que aplica urllib.parse.quote_plus sobre usuário e senha. O arquivo .env não é versionado (está no .gitignore)."));
 
-// 8. Testes
 children.push(H1("8. Testes automatizados"));
-children.push(P("A suíte (tests/test_inventario.py) cobre o CRUD de insumo, unicidade de código, entrada/saída e cálculo de saldo, bloqueio de saída sem saldo, transferência entre locais e o filtro de itens abaixo do mínimo. Execução: pytest -q."));
+children.push(P("A suíte (tests/test_inventario.py) cobre o CRUD de insumo, unicidade de código, entrada/saída e cálculo de saldo, bloqueio de saída sem saldo, transferência entre locais e o filtro de itens abaixo do mínimo. O banco de teste usa SQLite em pasta temporária do sistema (portável entre Windows e Linux). Execução: pytest -q."));
 
-// 9. Integração modular
 children.push(H1("9. Estratégia de integração modular"));
 children.push(P("O módulo foi desenhado para se integrar aos demais módulos do sistema de engenharia:"));
 children.push(table([2600,6760],[

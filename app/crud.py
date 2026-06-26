@@ -218,3 +218,104 @@ def relatorio_pesquisa(db: Session, busca: Optional[str] = None,
 
     return schemas.RelatorioPesquisa(
         total_itens=len(linhas), valor_total_geral=valor_geral, linhas=linhas)
+
+
+# ===================== IMPORTAÇÃO / EXPORTAÇÃO (Excel) =====================
+def get_or_create_categoria(db: Session, nome: Optional[str]) -> Optional[models.Categoria]:
+    """Retorna a categoria pelo nome (case-insensitive); cria se não existir."""
+    if not nome or not str(nome).strip():
+        return None
+    nome = str(nome).strip()
+    cat = (db.query(models.Categoria)
+           .filter(func.lower(models.Categoria.nome) == nome.lower()).first())
+    if not cat:
+        cat = models.Categoria(nome=nome)
+        db.add(cat)
+        db.flush()
+    return cat
+
+
+def dados_exportacao(db: Session) -> List[dict]:
+    """Lista os insumos no formato de linhas para a planilha de exportação."""
+    linhas = []
+    for i in listar_insumos(db):
+        linhas.append({
+            "codigo": i.codigo,
+            "descricao": i.descricao,
+            "categoria": i.categoria.nome if i.categoria else "",
+            "unidade_medida": i.unidade_medida,
+            "preco_referencia": float(i.preco_referencia or 0),
+            "estoque_minimo": float(i.estoque_minimo or 0),
+            "observacao": i.observacao or "",
+            "ativo": "Sim" if i.ativo else "Não",
+        })
+    return linhas
+
+
+def _parse_ativo(valor) -> bool:
+    s = str(valor or "").strip().lower()
+    return s not in ("não", "nao", "n", "false", "0", "inativo")
+
+
+def importar_insumos(db: Session, linhas: List[dict]) -> dict:
+    """Cria/atualiza insumos a partir das linhas lidas da planilha.
+
+    Regra: upsert pelo código (existe -> atualiza; não existe -> cria).
+    Cada linha roda em um savepoint próprio: um erro em uma linha não
+    invalida as demais. Retorna um resumo com contagens e o detalhe por linha.
+    """
+    from app.excel_io import to_decimal
+
+    itens, criados, atualizados, erros = [], 0, 0, 0
+    for ln in linhas:
+        nlin = ln.get("_linha", "?")
+        codigo = (ln.get("codigo") or "").strip()
+        descricao = (ln.get("descricao") or "").strip()
+        unidade = (ln.get("unidade_medida") or "").strip().upper()
+        try:
+            with db.begin_nested():   # savepoint por linha
+                if not codigo:
+                    raise RegraNegocioError("Código é obrigatório.")
+                if not descricao:
+                    raise RegraNegocioError("Descrição é obrigatória.")
+                if unidade not in models.UNIDADES:
+                    raise RegraNegocioError(
+                        f"Unidade '{unidade}' inválida (use: {', '.join(models.UNIDADES)}).")
+
+                categoria = get_or_create_categoria(db, ln.get("categoria"))
+                preco = to_decimal(ln.get("preco_referencia"))
+                minimo = to_decimal(ln.get("estoque_minimo"))
+                ativo = _parse_ativo(ln.get("ativo", "Sim"))
+                obs = (ln.get("observacao") or "").strip() or None
+
+                existente = obter_insumo_por_codigo(db, codigo)
+                if existente:
+                    existente.descricao = descricao
+                    existente.categoria_id = categoria.id if categoria else None
+                    existente.unidade_medida = unidade
+                    existente.preco_referencia = preco
+                    existente.estoque_minimo = minimo
+                    existente.observacao = obs
+                    existente.ativo = ativo
+                    acao = "atualizado"
+                else:
+                    db.add(models.Insumo(
+                        codigo=codigo, descricao=descricao,
+                        categoria_id=categoria.id if categoria else None,
+                        unidade_medida=unidade, preco_referencia=preco,
+                        estoque_minimo=minimo, observacao=obs, ativo=ativo))
+                    acao = "criado"
+            # savepoint confirmado
+            if acao == "criado":
+                criados += 1
+            else:
+                atualizados += 1
+            itens.append({"linha": nlin, "codigo": codigo, "status": acao, "mensagem": "OK"})
+        except Exception as e:  # noqa: BLE001 - reporta o erro da linha e segue
+            erros += 1
+            itens.append({"linha": nlin, "codigo": codigo,
+                          "status": "erro", "mensagem": str(e)})
+
+    db.commit()
+    return {"total": len(linhas), "criados": criados,
+            "atualizados": atualizados, "erros": erros, "itens": itens}
