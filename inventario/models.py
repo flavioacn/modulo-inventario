@@ -7,7 +7,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from app.database import Base
+from inventario.database import Base
 
 # PK BIGINT no Postgres, INTEGER (autoincremento) no SQLite
 PK = BigInteger().with_variant(Integer, "sqlite")

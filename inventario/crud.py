@@ -5,7 +5,7 @@ from typing import Optional, List
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from inventario import models, schemas
 
 
 class RegraNegocioError(Exception):
@@ -264,7 +264,7 @@ def importar_insumos(db: Session, linhas: List[dict]) -> dict:
     Cada linha roda em um savepoint próprio: um erro em uma linha não
     invalida as demais. Retorna um resumo com contagens e o detalhe por linha.
     """
-    from app.excel_io import to_decimal
+    from inventario.excel_io import to_decimal
 
     itens, criados, atualizados, erros = [], 0, 0, 0
     for ln in linhas:

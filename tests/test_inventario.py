@@ -7,9 +7,9 @@ os.environ["DATABASE_URL"] = "sqlite:///" + _db.as_posix()
 from decimal import Decimal
 import pytest
 
-from app.database import Base, engine, SessionLocal
-from app import schemas, crud
-from app.crud import RegraNegocioError
+from inventario.database import Base, engine, SessionLocal
+from inventario import schemas, crud
+from inventario.crud import RegraNegocioError
 
 
 @pytest.fixture()

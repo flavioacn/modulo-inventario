@@ -11,7 +11,7 @@ import sys
 
 from sqlalchemy import create_engine
 
-from app.config import get_settings
+from inventario.config import get_settings
 
 settings = get_settings()
 url = settings.DATABASE_URL
@@ -42,7 +42,7 @@ try:
     cur.execute(seed_sql)
     raw.commit()
     print("\nBanco PostgreSQL inicializado com sucesso!")
-    print("Agora rode run.bat (ou: venv\\Scripts\\python.exe -m uvicorn app.main:app --reload)")
+    print("Agora rode run.bat (ou: venv\\Scripts\\python.exe -m uvicorn inventario.main:app --reload)")
 except Exception as e:
     raw.rollback()
     print("ERRO ao inicializar o banco:", e)

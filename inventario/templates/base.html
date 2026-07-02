@@ -32,15 +32,21 @@
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container">
-    <a class="navbar-brand fw-bold" href="/"><i class="bi bi-bricks"></i> Inventário</a>
+    <a class="navbar-brand fw-bold" href="{{ prefixo }}/"><i class="bi bi-bricks"></i> Inventário</a>
     <div class="navbar-nav">
-      <a class="nav-link" href="/insumos"><i class="bi bi-box-seam"></i> Insumos</a>
-      <a class="nav-link" href="/movimentacoes"><i class="bi bi-arrow-left-right"></i> Movimentações</a>
-      <a class="nav-link" href="/locais"><i class="bi bi-geo-alt"></i> Locais</a>
-      <a class="nav-link" href="/categorias"><i class="bi bi-tags"></i> Categorias</a>
-      <a class="nav-link" href="/relatorio"><i class="bi bi-search"></i> Relatório</a>
+      <a class="nav-link" href="{{ prefixo }}/insumos"><i class="bi bi-box-seam"></i> Insumos</a>
+      <a class="nav-link" href="{{ prefixo }}/movimentacoes"><i class="bi bi-arrow-left-right"></i> Movimentações</a>
+      <a class="nav-link" href="{{ prefixo }}/locais"><i class="bi bi-geo-alt"></i> Locais</a>
+      <a class="nav-link" href="{{ prefixo }}/categorias"><i class="bi bi-tags"></i> Categorias</a>
+      <a class="nav-link" href="{{ prefixo }}/relatorio"><i class="bi bi-search"></i> Relatório</a>
       <a class="nav-link" href="/docs" target="_blank"><i class="bi bi-code-slash"></i> API</a>
     </div>
+    {% if prefixo %}
+    <div class="navbar-nav ms-auto">
+      <a class="nav-link" href="/"><i class="bi bi-house-door"></i> Painel</a>
+      <a class="nav-link" href="/logout"><i class="bi bi-box-arrow-right"></i> Sair</a>
+    </div>
+    {% endif %}
   </div>
 </nav>
 <div class="container pb-5">

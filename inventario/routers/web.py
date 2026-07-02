@@ -1,5 +1,6 @@
 """Rotas web (HTML/Jinja2) com telas de CRUD e relatório."""
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -7,13 +8,17 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app import crud, excel_io, schemas
-from app.config import get_settings
-from app.crud import RegraNegocioError
-from app.database import get_db
+from inventario import crud, excel_io, schemas
+from inventario.config import get_settings
+from inventario.crud import RegraNegocioError
+from inventario.database import get_db
 
-router = APIRouter(tags=["web"])
-templates = Jinja2Templates(directory="app/templates")
+settings = get_settings()
+PREFIXO = settings.MODULE_PREFIX
+
+router = APIRouter(prefix=PREFIXO, tags=["web"])
+templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
+templates.env.globals["prefixo"] = PREFIXO
 
 
 def _dec(v, padrao="0") -> Decimal:
@@ -67,7 +72,7 @@ def insumo_novo_salvar(request: Request, codigo: str = Form(...), descricao: str
         return templates.TemplateResponse(request, "insumos/form.html", {
             "request": request, "insumo": None, "categorias": crud.listar_categorias(db),
             "unidades": schemas_unidades(), "erro": str(e)}, status_code=400)
-    return RedirectResponse("/insumos", status_code=303)
+    return RedirectResponse(f"{PREFIXO}/insumos", status_code=303)
 
 
 @router.get("/insumos/{insumo_id}/editar", response_class=HTMLResponse)
@@ -92,7 +97,7 @@ def insumo_editar_salvar(insumo_id: int, request: Request, descricao: str = Form
         estoque_minimo=_dec(estoque_minimo), observacao=observacao or None,
         ativo=(ativo == "on"))
     crud.atualizar_insumo(db, insumo_id, dados)
-    return RedirectResponse("/insumos", status_code=303)
+    return RedirectResponse(f"{PREFIXO}/insumos", status_code=303)
 
 
 @router.post("/insumos/{insumo_id}/excluir")
@@ -165,7 +170,7 @@ def local_novo(nome: str = Form(...), tipo: str = Form(...), obra_codigo: str = 
     crud.criar_local(db, schemas.LocalCreate(
         nome=nome.strip(), tipo=tipo, obra_codigo=obra_codigo or None,
         endereco=endereco or None, responsavel=responsavel or None))
-    return RedirectResponse("/locais", status_code=303)
+    return RedirectResponse(f"{PREFIXO}/locais", status_code=303)
 
 
 # ---------- Categorias ----------
@@ -180,7 +185,7 @@ def categoria_novo(nome: str = Form(...), descricao: str = Form(""),
                    db: Session = Depends(get_db)):
     crud.criar_categoria(db, schemas.CategoriaCreate(nome=nome.strip(),
                                                      descricao=descricao or None))
-    return RedirectResponse("/categorias", status_code=303)
+    return RedirectResponse(f"{PREFIXO}/categorias", status_code=303)
 
 
 # ---------- Movimentações ----------
@@ -209,7 +214,7 @@ def mov_novo(request: Request, insumo_id: int = Form(...), tipo: str = Form(...)
             "request": request, "movs": crud.listar_movimentacoes(db),
             "insumos": crud.listar_insumos(db, apenas_ativos=True),
             "locais": crud.listar_locais(db), "erro": str(e)}, status_code=400)
-    return RedirectResponse("/movimentacoes", status_code=303)
+    return RedirectResponse(f"{PREFIXO}/movimentacoes", status_code=303)
 
 
 # ---------- Relatório / Pesquisa ----------
@@ -251,5 +256,5 @@ def relatorio(request: Request, busca: Optional[str] = None,
 
 
 def schemas_unidades():
-    from app.models import UNIDADES
+    from inventario.models import UNIDADES
     return UNIDADES

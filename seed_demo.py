@@ -1,7 +1,7 @@
 """Popula o banco com dados de exemplo (categorias, locais, insumos, movimentações)."""
 from decimal import Decimal
-from app.database import Base, engine, SessionLocal
-from app import models, schemas, crud
+from inventario.database import Base, engine, SessionLocal
+from inventario import models, schemas, crud
 
 Base.metadata.create_all(bind=engine)
 db = SessionLocal()

@@ -41,7 +41,7 @@ inventario-construcao/
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python seed_demo.py            # opcional: dados de exemplo (usa SQLite)
-uvicorn app.main:app --reload
+uvicorn inventario.main:app --reload
 ```
 Acesse: http://localhost:8000 — documentação da API em http://localhost:8000/docs
 
@@ -54,7 +54,7 @@ Acesse: http://localhost:8000 — documentação da API em http://localhost:8000
    ```
 2. Aplique o schema: `psql -U inventario -d inventario -f sql/schema.sql`
 3. Copie `.env.example` para `.env` e ajuste `DATABASE_URL`.
-4. `uvicorn app.main:app --reload`
+4. `uvicorn inventario.main:app --reload`
 
 ## Testes
 ```bash

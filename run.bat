@@ -17,5 +17,5 @@ call venv\Scripts\python.exe seed_demo.py
 
 echo.
 echo Iniciando o servidor em http://localhost:8000  (Ctrl+C para parar)
-call venv\Scripts\python.exe -m uvicorn app.main:app --reload
+call venv\Scripts\python.exe -m uvicorn inventario.main:app --reload
 endlocal

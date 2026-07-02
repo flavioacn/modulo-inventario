@@ -4,11 +4,12 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app import crud, schemas
-from app.crud import RegraNegocioError
-from app.database import get_db
+from inventario import crud, schemas
+from inventario.config import get_settings
+from inventario.crud import RegraNegocioError
+from inventario.database import get_db
 
-router = APIRouter(tags=["api"])
+router = APIRouter(prefix=f"{get_settings().MODULE_PREFIX}/api", tags=["api"])
 
 
 # ---------- Insumos (CRUD) ----------

@@ -4,9 +4,9 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h3 class="mb-0">Insumos</h3>
   <div class="d-flex gap-2">
-    <a href="/insumos/exportar" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
-    <a href="/insumos/importar" class="btn btn-outline-primary"><i class="bi bi-upload"></i> Importar Excel</a>
-    <a href="/insumos/novo" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo insumo</a>
+    <a href="{{ prefixo }}/insumos/exportar" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</a>
+    <a href="{{ prefixo }}/insumos/importar" class="btn btn-outline-primary"><i class="bi bi-upload"></i> Importar Excel</a>
+    <a href="{{ prefixo }}/insumos/novo" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo insumo</a>
   </div>
 </div>
 
@@ -35,8 +35,8 @@
       <td class="text-end">{{ '%.3f'|format(i.estoque_minimo) }}</td>
       <td>{% if i.ativo %}<span class="badge text-bg-success">Sim</span>{% else %}<span class="badge text-bg-secondary">Não</span>{% endif %}</td>
       <td class="text-end text-nowrap">
-        <a href="/insumos/{{ i.id }}/editar" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-        <form method="post" action="/insumos/{{ i.id }}/excluir" class="d-inline"
+        <a href="{{ prefixo }}/insumos/{{ i.id }}/editar" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+        <form method="post" action="{{ prefixo }}/insumos/{{ i.id }}/excluir" class="d-inline"
               onsubmit="return confirm('Excluir o insumo {{ i.codigo }}?');">
           <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
         </form>

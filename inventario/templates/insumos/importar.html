@@ -3,7 +3,7 @@
 {% block conteudo %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h3 class="mb-0">Importar insumos (Excel)</h3>
-  <a href="/insumos" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+  <a href="{{ prefixo }}/insumos" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
 </div>
 
 {% if erro %}<div class="alert alert-danger">{{ erro }}</div>{% endif %}
@@ -12,7 +12,7 @@
   <div class="col-lg-7">
     <div class="card card-body">
       <h6 class="mb-3"><i class="bi bi-upload"></i> Enviar planilha preenchida</h6>
-      <form method="post" action="/insumos/importar" enctype="multipart/form-data">
+      <form method="post" action="{{ prefixo }}/insumos/importar" enctype="multipart/form-data">
         <div class="mb-3">
           <input type="file" name="arquivo" class="form-control" accept=".xlsx" required>
           <div class="form-text">Use o modelo padrão (aba "Insumos"). Arquivos .xlsx.</div>
@@ -29,7 +29,7 @@
         <li>Categorias novas são criadas automaticamente.</li>
         <li>Campos obrigatórios: Código, Descrição e Unidade.</li>
       </ul>
-      <a href="/insumos/modelo" class="btn btn-outline-success btn-sm">
+      <a href="{{ prefixo }}/insumos/modelo" class="btn btn-outline-success btn-sm">
         <i class="bi bi-file-earmark-excel"></i> Baixar modelo em branco
       </a>
     </div>
@@ -65,7 +65,7 @@
       </tr>
       {% endfor %}
     </tbody></table></div></div>
-  <a href="/insumos" class="btn btn-link mt-2">Ver lista de insumos</a>
+  <a href="{{ prefixo }}/insumos" class="btn btn-link mt-2">Ver lista de insumos</a>
 </div>
 {% endif %}
 {% endblock %}

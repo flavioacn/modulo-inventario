@@ -8,8 +8,10 @@ Leia-o por completo antes de alterar código. Mantenha-o atualizado a cada mudan
 Módulo de **Inventário de insumos para construção civil**. Controla o que existe no
 **depósito** (estoque central) e em cada **canteiro de obra**, com CRUD de insumos,
 movimentações de estoque, relatório de pesquisa (imprimível) e importação/exportação
-via Excel. É um **módulo autônomo**, desenhado para futuramente integrar com os módulos
-de **Compras, Financeiro e Projetos** de um sistema maior de engenharia.
+via Excel. É um **módulo autônomo** (banco de dados próprio, roda sozinho), mas também
+pode ser **montado dentro do hub `scc-core`** (`../scc-core`), que concentra login e
+controle de acesso por perfil para este e os futuros módulos (Compras, Financeiro,
+Projetos). Ver §2 e §6 para os detalhes de como o encaixe funciona.
 
 Empresa: prestação de serviço para engenharia. Preferências do desenvolvedor: **Python**
 e **PostgreSQL** (aberto a sugestões). Idioma do produto e da documentação: **português (BR)**.
@@ -20,25 +22,33 @@ e **PostgreSQL** (aberto a sugestões). Idioma do produto e da documentação: *
 - **PostgreSQL** em produção; **SQLite** automático para testes/local
 - **openpyxl** para import/export Excel · **pytest** para testes
 
-Arquitetura em camadas (as telas web e a API compartilham a MESMA camada de regras):
+Arquitetura em camadas (as telas web e a API compartilham a MESMA camada de regras).
+O pacote Python chama-se **`inventario`** (não `app`) — isso é proposital: o hub
+`scc-core` importa módulos como pacotes Python no mesmo processo, então cada módulo
+precisa de um nome único para não colidir com o de outro módulo montado junto.
 
 ```
-app/
-  main.py        # cria o app FastAPI, monta routers, StaticFiles, Base.metadata.create_all
-  config.py      # _build_database_url(): DATABASE_URL OU campos DB_* (senha via quote_plus)
+inventario/
+  main.py        # ponto de entrada STANDALONE: cria o FastAPI app, StaticFiles, create_all
+  config.py      # _build_database_url() + MODULE_PREFIX (ver §6)
   database.py    # engine, SessionLocal, Base, get_db()
   models.py      # ORM. PK portável: BigInteger().with_variant(Integer,"sqlite")
   schemas.py     # Pydantic (entrada/saída)
   crud.py        # TODAS as regras de negócio (web e API chamam aqui)
   excel_io.py    # geração/leitura de planilha Excel (modelo, exportação, importação)
   routers/
-    api.py       # API REST JSON sob /api
-    web.py       # páginas HTML (Jinja2)
+    api.py       # API REST JSON sob "{MODULE_PREFIX}/api"
+    web.py       # páginas HTML (Jinja2), sob "{MODULE_PREFIX}"
   templates/     # base.html (CSS de impressão), insumos/, relatorios/, etc.
 sql/             # schema.sql, seed.sql, create_database.sql
 tests/           # test_inventario.py (pytest, SQLite em pasta temporária do SO)
 docs/            # Documentação funcional/técnica (.docx) + geradores .js (Node + docx)
+pyproject.toml   # empacota o pacote `inventario` para instalação editável pelo hub
 ```
+
+Caminhos de `templates/` e `static/` são resolvidos via `Path(__file__)` (não
+dependem do cwd do processo) — necessário porque, quando montado pelo hub, o cwd é
+o do hub, não o desta pasta.
 
 ## 3. Modelo de dados (multi-local com saldo por local)
 
@@ -70,7 +80,7 @@ mensagem na web. A função `registrar_movimentacao` concentra a lógica de sald
   mínimo. Botão **Imprimir** (window.print) + CSS `@media print` em `base.html`
   (classes `.no-print` escondem menu/filtros; `.print-only` mostram cabeçalho com
   app_name, data/hora e filtros aplicados).
-- **Import/Export Excel** (app/excel_io.py): rotas `/insumos/modelo`, `/insumos/exportar`,
+- **Import/Export Excel** (inventario/excel_io.py): rotas `/insumos/modelo`, `/insumos/exportar`,
   `/insumos/importar` (GET form + POST). Importação faz **upsert por código** (cria/atualiza),
   **cria categorias** inexistentes, valida por linha em **savepoint (begin_nested)** e
   retorna resumo (criados/atualizados/erros + detalhe por linha). Layout único de planilha
@@ -88,7 +98,26 @@ mensagem na web. A função `registrar_movimentacao` concentra a lógica de sald
 3. Senão, SQLite local: `sqlite:///./inventario.db`.
 
 O arquivo `.env` **NÃO é versionado** (está no .gitignore, contém a senha). Existe
-`.env.example` como modelo.
+`.env.example` como modelo. `config.py` carrega esse `.env` com **`dotenv_values()`
+para um dict LOCAL** (caminho explícito via `Path(__file__)`), e NUNCA com
+`load_dotenv()` (que escreve em `os.environ`, global ao processo). Isso é
+proposital e corrige um bug real: sob `uvicorn --reload` no Windows, o processo
+**supervisor** do reload importa o app (para descobrir quais arquivos observar) e
+depois **spawna o worker real como filho, que herda o `os.environ` do
+supervisor**. Se o `.env` deste módulo fosse carregado com `load_dotenv()` (escrevendo
+em `os.environ`), essa escrita feita durante a importação-de-inspeção do
+supervisor vazava para o worker — e, pior, para QUALQUER outro módulo/hub que
+rodasse no mesmo processo depois, fazendo o hub enxergar o banco do módulo por
+engano. Usar um dict local (não `os.environ`) elimina esse vazamento por completo.
+Não troque `_get(...)`/`dotenv_values` de volta para `os.getenv(...)`/`load_dotenv()`.
+
+**`MODULE_PREFIX`** (env var, padrão `""`): prefixo sob o qual as rotas deste módulo
+respondem. Vazio quando roda standalone (rotas em `/insumos`, `/locais`, etc.). O hub
+`scc-core` define `MODULE_PREFIX=/inventario` (via `os.environ`, antes de importar o
+pacote) para montar as mesmas rotas em `/inventario/insumos`, `/inventario/locais`
+etc. Isso é o que faz `APIRouter(prefix=settings.MODULE_PREFIX, ...)` em `web.py`/
+`api.py`, o global de template `prefixo` (usado em todos os `href`/`action`) e os
+`RedirectResponse` funcionarem nos dois cenários sem duplicar código.
 
 ## 7. Como rodar, testar e configurar
 
@@ -96,8 +125,8 @@ O arquivo `.env` **NÃO é versionado** (está no .gitignore, contém a senha). 
 # Local (SQLite), Linux/Mac:
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python seed_demo.py            # dados de exemplo (opcional)
-uvicorn app.main:app --reload  # http://localhost:8000  e  /docs
+python seed_demo.py                  # dados de exemplo (opcional)
+uvicorn inventario.main:app --reload # http://localhost:8000  e  /docs
 
 # Testes:
 pytest -q                      # usa SQLite em pasta temporária do SO (portável)
@@ -106,12 +135,16 @@ pytest -q                      # usa SQLite em pasta temporária do SO (portáve
 #  1) psql -U postgres -f sql/create_database.sql   (cria banco scc_inventario)
 #  2) preencher DB_PASSWORD no .env
 #  3) pip install -r requirements-postgres.txt && python init_postgres.py
-#  4) uvicorn app.main:app --reload
+#  4) uvicorn inventario.main:app --reload
 ```
 
 Scripts Windows (duplo-clique): `setup.bat` (venv+deps+testes), `run.bat` (servidor),
 `setup_postgres.bat` (driver+tabelas), `diagnostico.bat` (checa conexão → `diag_log.txt`),
 `abrir_no_vscode.bat`, `push_github.bat`.
+
+**Rodando dentro do hub** (`../scc-core`): não use este `run.bat` — o hub instala
+este módulo em modo editável (`pip install -e .`, ver `pyproject.toml`) e sobe tudo
+junto com `uvicorn hub.main:app`. Ver `../scc-core/CLAUDE.md`.
 
 ## 8. Convenções
 
@@ -146,7 +179,8 @@ telas, seções técnicas) e regenere. Versão atual da documentação: **1.2**.
 
 ## 11. Roadmap / próximos passos sugeridos
 
-- Autenticação e perfis (almoxarife, engenheiro, gestor) com JWT.
+- ~~Autenticação e perfis~~ — feito no hub `../scc-core` (login central, perfis e
+  acesso por módulo administráveis; este módulo só define `MODULE_PREFIX`, ver §6).
 - Versionamento da API (`/api/v1`) e migrações com **Alembic** (hoje usa create_all).
 - Testes de API/web com TestClient (hoje os testes cobrem a camada crud).
 - Integração: Compras (ENTRADA a partir de pedido/NF no campo `documento`),
@@ -159,6 +193,9 @@ telas, seções técnicas) e regenere. Versão atual da documentação: **1.2**.
 - `psycopg2-binary` precisa de versão com wheel para o seu Python (>=2.9.10 no 3.13);
   por isso o driver é opcional e fica em requirements-postgres.txt.
 - Não usar a assinatura antiga de `TemplateResponse` (ver §8).
+- Não trocar `dotenv_values(...)` (dict local) por `load_dotenv()` (escreve em
+  `os.environ`, global) em `config.py` — quebra especificamente sob
+  `uvicorn --reload` no Windows quando rodando embutido no hub (ver §6).
 
 ## 13. Primeiros comandos no Claude Code (cole ao abrir o projeto)
 
@@ -168,11 +205,9 @@ Ao iniciar o Claude Code nesta pasta (`claude`), estes prompts ajudam a retomar:
    de negócio. Depois confirme como rodar o servidor e os testes."
 2. "Verifique o ambiente: se não houver venv, crie-o e instale requirements.txt.
    Em seguida rode `pytest -q` e me mostre o resultado."
-3. "Suba o servidor com `uvicorn app.main:app --reload` e confirme que /docs abre."
+3. "Suba o servidor com `uvicorn inventario.main:app --reload` e confirme que /docs abre."
 
 Sugestões de evolução (escolha uma por vez; ver Roadmap §11):
-- "Implemente autenticação e perfis (almoxarife, engenheiro, gestor) com JWT,
-   protegendo as rotas de escrita. Atualize testes e documentação."
 - "Troque o create_all por migrações com Alembic, sem quebrar o setup local."
 - "Adicione testes de API/web com TestClient para as principais rotas."
 - "Prepare a integração com Compras: endpoint que registra ENTRADA a partir de um

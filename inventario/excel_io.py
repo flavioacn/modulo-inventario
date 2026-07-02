@@ -13,7 +13,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 
-from app.models import UNIDADES
+from inventario.models import UNIDADES
 
 # Coluna interna -> título exibido no cabeçalho da planilha
 COLUNAS = [

@@ -4,7 +4,7 @@
 <h3 class="mb-3">Movimentações de estoque</h3>
 {% if erro %}<div class="alert alert-danger">{{ erro }}</div>{% endif %}
 
-<form method="post" action="/movimentacoes/novo" class="card card-body mb-4">
+<form method="post" action="{{ prefixo }}/movimentacoes/novo" class="card card-body mb-4">
   <div class="row g-2 align-items-end">
     <div class="col-md-3"><label class="form-label">Insumo *</label>
       <select name="insumo_id" class="form-select" required>

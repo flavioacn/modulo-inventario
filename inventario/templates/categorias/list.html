@@ -8,7 +8,7 @@
     {% for c in categorias %}<tr><td>{{ c.nome }}</td><td>{{ c.descricao or '-' }}</td></tr>
     {% else %}<tr><td colspan="2" class="text-center text-muted py-3">Nenhuma categoria.</td></tr>{% endfor %}
     </tbody></table></div></div>
-  <div class="col-lg-5"><form method="post" action="/categorias/novo" class="card card-body">
+  <div class="col-lg-5"><form method="post" action="{{ prefixo }}/categorias/novo" class="card card-body">
     <h6>Nova categoria</h6>
     <input name="nome" class="form-control mb-2" placeholder="Nome *" required>
     <input name="descricao" class="form-control mb-2" placeholder="Descrição (opcional)">
