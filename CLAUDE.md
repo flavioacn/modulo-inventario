@@ -159,3 +159,26 @@ telas, seções técnicas) e regenere. Versão atual da documentação: **1.2**.
 - `psycopg2-binary` precisa de versão com wheel para o seu Python (>=2.9.10 no 3.13);
   por isso o driver é opcional e fica em requirements-postgres.txt.
 - Não usar a assinatura antiga de `TemplateResponse` (ver §8).
+
+## 13. Primeiros comandos no Claude Code (cole ao abrir o projeto)
+
+Ao iniciar o Claude Code nesta pasta (`claude`), estes prompts ajudam a retomar:
+
+1. "Leia o CLAUDE.md e me dê um resumo do projeto, do modelo de dados e das regras
+   de negócio. Depois confirme como rodar o servidor e os testes."
+2. "Verifique o ambiente: se não houver venv, crie-o e instale requirements.txt.
+   Em seguida rode `pytest -q` e me mostre o resultado."
+3. "Suba o servidor com `uvicorn app.main:app --reload` e confirme que /docs abre."
+
+Sugestões de evolução (escolha uma por vez; ver Roadmap §11):
+- "Implemente autenticação e perfis (almoxarife, engenheiro, gestor) com JWT,
+   protegendo as rotas de escrita. Atualize testes e documentação."
+- "Troque o create_all por migrações com Alembic, sem quebrar o setup local."
+- "Adicione testes de API/web com TestClient para as principais rotas."
+- "Prepare a integração com Compras: endpoint que registra ENTRADA a partir de um
+   pedido/NF, gravando o número no campo `documento`."
+
+Regras de trabalho (siga sempre):
+- Rode `pytest -q` antes de cada commit; garanta que `git check-ignore .env` lista o `.env`.
+- A cada mudança de funcionalidade, atualize `docs/` (regenere os .docx) e este `CLAUDE.md`.
+- Toda regra de negócio vai em `crud.py`; use `Decimal` para números.
